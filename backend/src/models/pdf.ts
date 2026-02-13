@@ -1,7 +1,7 @@
 import { model, Schema, Types } from "mongoose";
 import { userModel } from "./user";
 
-enum PDF_STATUS {
+export enum PDF_STATUS {
   UPLOADING = "uploading",
   PROCESSING = "processing",
   PROCESSED = "processed",

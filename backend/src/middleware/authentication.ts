@@ -1,6 +1,7 @@
 import { jwtVerify } from "jose";
 import { Request, Response, NextFunction } from "express";
-import secret from "../config";
+import { getSecretKey } from "../config";
+import { userModel } from "../models/user";
 
 const authenticationMiddleware = async (
   req: Request,
@@ -21,11 +22,16 @@ const authenticationMiddleware = async (
     }
     try {
       const authentication = authHeader.split(" ")[1];
+      const secret = await getSecretKey();
       const { payload } = await jwtVerify(authentication, secret);
-      (req as any).user = payload.user;
+      const userId = payload.user;
+      if (!(await userModel.exists({ _id: userId }))) {
+        throw new Error();
+      }
+      (req as any).userId = userId;
       next();
     } catch {
-      res.status(400).json({ message: "Authentication failed" });
+      res.status(400).json({ message: "Autherization failed" });
     }
   }
 };

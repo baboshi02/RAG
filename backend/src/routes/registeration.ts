@@ -1,15 +1,26 @@
 import { Router } from "express";
 import { userModel } from "../models/user";
-import { EncryptJWT } from "jose";
-import secret from "../config";
+import { EncryptJWT, SignJWT } from "jose";
+import { getSecretKey } from "../config";
 
 const router = Router();
+const encrypt = async (userId: string) => {
+  const secret = await getSecretKey();
+  const jwt = new SignJWT({ user: userId })
+    .setProtectedHeader({ alg: "HS256" })
+    .setIssuedAt()
+    .sign(secret);
+  return jwt;
+};
 
-router.post("/singin", async (req, res) => {
-  const { email, password, username } = req.body;
-  if (!email || !password || !username) {
+router.post("/signin", async (req, res) => {
+  if (!req.body) {
+    return res.status(400).json({ message: "No body provided" });
+  }
+  if (!req.body.email || !req.body.password || !req.body.username) {
     return res.status(400).json("Please provide email and password");
   }
+  const { email, password, username } = req.body;
   if (
     (await userModel.exists({ email })) ||
     (await userModel.exists({ username }))
@@ -17,7 +28,7 @@ router.post("/singin", async (req, res) => {
     return res.status(400).json("Email already exists");
   }
   const user = await userModel.create({ email, username, password });
-  const jwt = new EncryptJWT({ user: user._id }).encrypt(secret);
+  const jwt = await encrypt(user.id);
   return res.status(200).json(jwt);
 });
 
@@ -29,7 +40,7 @@ router.post("/login", async (req, res) => {
   if (!user) {
     return res.status(400).json({ message: "No user found " });
   }
-  const jwt = new EncryptJWT({ user: user._id }).encrypt(secret);
+  const jwt = await encrypt(user.id);
   return res.status(200).json(jwt);
 });
 
